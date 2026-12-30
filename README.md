@@ -1,3 +1,20 @@
+# Obsidian Kanban (local fork)
+
+A personal fork of [obsidian-kanban](https://github.com/community-archive/obsidian-kanban), which is looking for new maintainers. Boards stay compatible with the original.
+
+- **Typed text is not lost.** Clicking away saves the card. If the editor closes any other way (dragging, switching notes, the file changing on disk), the text is kept as a draft and the card shows "Continue draft". Esc and the X button discard it.
+- **Saving never overwrites a different card** when the file changed while editing.
+- **Open default board** command opens one fixed board, creating it if missing. Set its path in the plugin settings.
+
+The plugin id is `obsidian-kanban-local`. Disable the original first: both register the same view and cannot run together.
+
+    YARN_IGNORE_ENGINES=true yarn install --frozen-lockfile
+    yarn build    # copy main.js, styles.css, manifest.json to <vault>/.obsidian/plugins/obsidian-kanban-local/
+
+Drafts never touch the board file. They live in Obsidian's local storage on this device (`src/drafts.ts`).
+
+---
+
 # Obsidian Kanban Plugin
 
 **The Kanban plugin is looking for new maintainers.** Interested? [Read more here.](https://github.com/mgmeyers/obsidian-kanban/blob/main/MAINTAINERS.md)
