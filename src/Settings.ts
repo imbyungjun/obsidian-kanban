@@ -29,6 +29,7 @@ import {
   TagSortSetting,
   TagSortSettingTemplate,
 } from './components/types';
+import { defaultBoardPath } from './defaultBoard';
 import { getParentWindow } from './dnd/util/getWindow';
 import { t } from './lang/helpers';
 import KanbanPlugin from './main';
@@ -61,6 +62,7 @@ export interface KanbanSettings {
   'date-picker-week-start'?: number;
   'date-time-display-format'?: string;
   'date-trigger'?: string;
+  'default-board-path'?: string;
   'full-list-lane-width'?: boolean;
   'hide-card-count'?: boolean;
   'inline-metadata-position'?: 'body' | 'footer' | 'metadata-table';
@@ -205,6 +207,20 @@ export class SettingsManager {
           'Set the default Kanban board settings. Settings can be overridden on a board-by-board basis.'
         ),
       });
+
+      new Setting(contentEl)
+        .setName(t('Default board'))
+        .setDesc(
+          t('The board opened by the "Open default board" command. It is created if missing.')
+        )
+        .addText((text) => {
+          text
+            .setPlaceholder(defaultBoardPath)
+            .setValue(this.settings['default-board-path'] || '')
+            .onChange((value) => {
+              this.applySettingsUpdate({ 'default-board-path': { $set: value.trim() } });
+            });
+        });
     }
 
     new Setting(contentEl)

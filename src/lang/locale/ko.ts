@@ -5,6 +5,15 @@ const lang: Partial<Lang> = {
   // main.ts
   'Open as kanban board': '칸반 보드로 열기',
   'Create new board': '새 보드 만들기',
+  'Open default board': '기본 보드 열기',
+  'Could not open the default board': '기본 보드를 열지 못했습니다',
+  'Default board': '기본 보드',
+  'The board opened by the "Open default board" command. It is created if missing.':
+    '"기본 보드 열기" 명령으로 여는 보드입니다. 없으면 새로 만듭니다.',
+  Later: '나중에',
+  'This week': '이번 주',
+  Doing: '하는 중',
+  Finished: '끝',
   'Continue draft': '이어서 쓰기',
   'Unsaved draft': '저장하지 않은 내용이 있습니다. 카드를 편집하면 이어서 쓸 수 있습니다.',
   'Archive completed cards in active board': '활성 보드에서 완료된 카드 보관',

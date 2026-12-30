@@ -1,6 +1,7 @@
 import { around } from 'monkey-around';
 import {
   MarkdownView,
+  Notice,
   Platform,
   Plugin,
   TFile,
@@ -16,6 +17,7 @@ import { KanbanView, kanbanIcon, kanbanViewType } from './KanbanView';
 import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
 import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
+import { ensureDefaultBoard, getDefaultBoardPath } from './defaultBoard';
 import { getParentWindow } from './dnd/util/getWindow';
 import { Drafts } from './drafts';
 import { hasFrontmatterKey } from './helpers';
@@ -365,6 +367,34 @@ export default class KanbanPlugin extends Plugin {
     }
   }
 
+  async openDefaultBoard() {
+    const path = getDefaultBoardPath(this.settings['default-board-path']);
+
+    try {
+      const file = await ensureDefaultBoard(this.app, path);
+      const { workspace } = this.app;
+
+      const openLeaf = workspace
+        .getLeavesOfType(kanbanViewType)
+        .find((leaf) => leaf.getViewState().state?.file === file.path);
+
+      if (openLeaf) {
+        workspace.setActiveLeaf(openLeaf, { focus: true });
+        return;
+      }
+
+      const isEmptyTab = workspace.getMostRecentLeaf()?.view.getViewType() === 'empty';
+      await workspace.getLeaf(isEmptyTab ? false : 'tab').setViewState({
+        type: kanbanViewType,
+        state: { file: file.path },
+        active: true,
+      });
+    } catch (e) {
+      console.error('Error opening default kanban board:', e);
+      new Notice(`${t('Could not open the default board')}: ${path}`);
+    }
+  }
+
   registerEvents() {
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file, source, leaf) => {
@@ -585,6 +615,12 @@ export default class KanbanPlugin extends Plugin {
   }
 
   registerCommands() {
+    this.addCommand({
+      id: 'open-default-board',
+      name: t('Open default board'),
+      callback: () => this.openDefaultBoard(),
+    });
+
     this.addCommand({
       id: 'create-new-kanban-board',
       name: t('Create new board'),

@@ -4,6 +4,15 @@ const en = {
   // main.ts
   'Open as kanban board': 'Open as kanban board',
   'Create new board': 'Create new board',
+  'Open default board': 'Open default board',
+  'Could not open the default board': 'Could not open the default board',
+  'Default board': 'Default board',
+  'The board opened by the "Open default board" command. It is created if missing.':
+    'The board opened by the "Open default board" command. It is created if missing.',
+  Later: 'Later',
+  'This week': 'This week',
+  Doing: 'Doing',
+  Finished: 'Finished',
   'Continue draft': 'Continue draft',
   'Unsaved draft': 'Unsaved text. Edit the card to continue.',
   'Archive completed cards in active board': 'Archive completed cards in active board',
