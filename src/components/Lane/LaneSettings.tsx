@@ -19,7 +19,7 @@ export function LaneSettings({ lane, lanePath, editState }: LaneSettingsProps) {
   if (!isEditing(editState)) return null;
 
   return (
-    <div className={c('lane-setting-wrapper')}>
+    <div className={`${c('lane-setting-wrapper')} ${c('ignore-click-outside')}`}>
       <div className={c('checkbox-wrapper')}>
         <div className={c('checkbox-label')}>{t('Mark cards in this list as complete')}</div>
         <div
