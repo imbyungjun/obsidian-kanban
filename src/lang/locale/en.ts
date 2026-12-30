@@ -4,6 +4,8 @@ const en = {
   // main.ts
   'Open as kanban board': 'Open as kanban board',
   'Create new board': 'Create new board',
+  'Continue draft': 'Continue draft',
+  'Unsaved draft': 'Unsaved text. Edit the card to continue.',
   'Archive completed cards in active board': 'Archive completed cards in active board',
   'Error: current file is not a Kanban board': 'Error: current file is not a Kanban board',
   'Convert empty note to Kanban': 'Convert empty note to Kanban',

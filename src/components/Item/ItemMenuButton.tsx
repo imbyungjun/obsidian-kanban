@@ -33,7 +33,7 @@ export const ItemMenuButton = Preact.memo(function ItemMenuButton({
         <a
           data-ignore-drag={true}
           onPointerDown={(e) => e.preventDefault()}
-          onClick={() => setEditState(EditingState.cancel)}
+          onClick={() => setEditState(EditingState.discard)}
           className={`${c('item-postfix-button')} is-enabled clickable-icon`}
           aria-label={t('Cancel')}
         >

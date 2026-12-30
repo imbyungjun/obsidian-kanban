@@ -12,6 +12,9 @@ import {
 import { StateManager } from 'src/StateManager';
 import { useNestedEntityPath } from 'src/dnd/components/Droppable';
 import { Path } from 'src/dnd/types';
+import { getEntityFromPath } from 'src/dnd/util/data';
+import { Drafts } from 'src/drafts';
+import { t } from 'src/lang/helpers';
 import { getTaskStatusDone, toggleTaskString } from 'src/parsers/helpers/inlineMetadata';
 
 import { MarkdownEditor, allowNewLine } from '../Editor/MarkdownEditor';
@@ -20,7 +23,7 @@ import {
   MarkdownRenderer,
 } from '../MarkdownRenderer/MarkdownRenderer';
 import { KanbanContext, SearchContext } from '../context';
-import { c, useGetDateColorFn, useGetTagColorFn } from '../helpers';
+import { c, useClickOutside, useDraft, useGetDateColorFn, useGetTagColorFn } from '../helpers';
 import { EditState, EditingState, Item, isEditing } from '../types';
 import { DateAndTime, RelativeDate } from './DateAndTime';
 import { InlineMetadata } from './InlineMetadata';
@@ -188,22 +191,65 @@ export const ItemContent = memo(function ItemContent({
   showMetadata = true,
   isStatic,
 }: ItemContentProps) {
-  const { stateManager, filePath, boardModifiers } = useContext(KanbanContext);
+  const { stateManager, filePath, boardModifiers, view } = useContext(KanbanContext);
   const getDateColor = useGetDateColorFn(stateManager);
   const titleRef = useRef<string | null>(null);
 
+  const editorWrapperRef = useRef<HTMLDivElement>();
+  const path = useNestedEntityPath();
+
+  // The card's text when editing began. Paths and ids are positional, so if the file changes under
+  // the editor they can end up pointing at a different card.
+  const originalRef = useRef<string | null>(null);
+  const isEditorOpen = !isStatic && isEditing(editState);
+  if (isEditorOpen) originalRef.current ??= item.data.titleRaw;
+
+  const { drafts } = view.plugin;
+  const original = isEditorOpen ? originalRef.current : item.data.titleRaw;
+  const draftKey = Drafts.key(stateManager.file.path, 'edit', original);
+  const draft = useDraft(drafts, draftKey);
+
+  const commit = () => {
+    const title = titleRef.current;
+    const key = Drafts.key(stateManager.file.path, 'edit', originalRef.current);
+    titleRef.current = null;
+    if (title === null) return;
+
+    // Never write over a different card. The text stays available as a draft instead.
+    const target = getEntityFromPath(stateManager.state, path) as Item;
+    if (target.data.titleRaw !== originalRef.current) return;
+
+    boardModifiers.updateItem(path, stateManager.updateItemContent(target, title));
+    drafts.clear(key);
+  };
+
   useEffect(() => {
-    if (editState === EditingState.complete) {
-      if (titleRef.current !== null) {
-        boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRef.current));
-      }
-      titleRef.current = null;
-    } else if (editState === EditingState.cancel) {
-      titleRef.current = null;
+    if (isStatic) return;
+    if (isEditing(editState)) {
+      // The editor starts with the draft, so committing without further typing must save it
+      if (titleRef.current === null && draft !== undefined) titleRef.current = draft.trim();
+      return;
     }
+
+    if (originalRef.current === null) return;
+    if (editState === EditingState.complete) commit();
+    if (editState === EditingState.discard) {
+      drafts.clear(Drafts.key(stateManager.file.path, 'edit', originalRef.current));
+    }
+    titleRef.current = null;
+    originalRef.current = null;
   }, [editState, stateManager, item]);
 
-  const path = useNestedEntityPath();
+  useClickOutside(
+    () => editorWrapperRef.current?.closest(`.${c('item-content-wrapper')}`),
+    () => {
+      // Emptying a card and clicking away is more likely a slip than a request to blank it
+      if (titleRef.current) commit();
+      setEditState(EditingState.cancel);
+    },
+    isEditorOpen
+  );
+
   const { onEditDate, onEditTime } = useDatePickers(item);
   const onEnter = useCallback(
     (cm: EditorView, mod: boolean, shift: boolean) => {
@@ -231,7 +277,7 @@ export const ItemContent = memo(function ItemContent({
   const onSubmit = useCallback(() => setEditState(EditingState.complete), []);
 
   const onEscape = useCallback(() => {
-    setEditState(EditingState.cancel);
+    setEditState(EditingState.discard);
     return true;
   }, [item]);
 
@@ -254,19 +300,22 @@ export const ItemContent = memo(function ItemContent({
     [path, boardModifiers, stateManager, item]
   );
 
-  if (!isStatic && isEditing(editState)) {
+  if (isEditorOpen) {
     return (
-      <div className={c('item-input-wrapper')}>
+      <div className={c('item-input-wrapper')} ref={editorWrapperRef}>
         <MarkdownEditor
           editState={editState}
           className={c('item-input')}
           onEnter={onEnter}
           onEscape={onEscape}
           onSubmit={onSubmit}
-          value={item.data.titleRaw}
+          value={draft ?? item.data.titleRaw}
           onChange={(update) => {
             if (update.docChanged) {
-              titleRef.current = update.state.doc.toString().trim();
+              const text = update.state.doc.toString();
+              titleRef.current = text.trim();
+              if (text === original) drafts.clear(draftKey);
+              else drafts.set(draftKey, text);
             }
           }}
         />
@@ -276,6 +325,11 @@ export const ItemContent = memo(function ItemContent({
 
   return (
     <div onClick={onWrapperClick} className={c('item-title')}>
+      {!isStatic && draft !== undefined && (
+        <div className={c('item-draft')} aria-label={t('Unsaved draft')}>
+          {t('Continue draft')}
+        </div>
+      )}
       {isStatic ? (
         <MarkdownClonedPreviewRenderer
           entityId={item.id}

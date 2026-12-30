@@ -1,29 +1,57 @@
 import { EditorView } from '@codemirror/view';
-import { Dispatch, StateUpdater, useContext, useRef } from 'preact/hooks';
-import useOnclickOutside from 'react-cool-onclickoutside';
+import { Dispatch, StateUpdater, useContext, useEffect, useRef } from 'preact/hooks';
+import { Drafts } from 'src/drafts';
 import { t } from 'src/lang/helpers';
 
 import { MarkdownEditor, allowNewLine } from '../Editor/MarkdownEditor';
 import { getDropAction } from '../Editor/helpers';
 import { KanbanContext } from '../context';
-import { c } from '../helpers';
+import { c, useClickOutside, useDraft } from '../helpers';
 import { EditState, EditingState, Item, isEditing } from '../types';
 
 interface ItemFormProps {
   addItems: (items: Item[]) => void;
+  laneTitle: string;
   editState: EditState;
   setEditState: Dispatch<StateUpdater<EditState>>;
   hideButton?: boolean;
 }
 
-export function ItemForm({ addItems, editState, setEditState, hideButton }: ItemFormProps) {
-  const { stateManager } = useContext(KanbanContext);
+export function ItemForm({
+  addItems,
+  laneTitle,
+  editState,
+  setEditState,
+  hideButton,
+}: ItemFormProps) {
+  const { stateManager, view } = useContext(KanbanContext);
   const editorRef = useRef<EditorView>();
 
-  const clear = () => setEditState(EditingState.cancel);
-  const clickOutsideRef = useOnclickOutside(clear, {
-    ignoreClass: [c('ignore-click-outside'), 'mobile-toolbar', 'suggestion-container'],
-  });
+  const { drafts } = view.plugin;
+  const draftKey = Drafts.key(stateManager.file.path, 'new', laneTitle);
+  const draft = useDraft(drafts, draftKey);
+  const isOpen = isEditing(editState);
+  const formRef = useRef<HTMLDivElement>();
+
+  const close = () => setEditState(EditingState.cancel);
+  const cancel = () => {
+    drafts.clear(draftKey);
+    close();
+  };
+  useClickOutside(
+    () => formRef.current,
+    () => {
+      const title = editorRef.current?.state.doc.toString();
+      if (title?.trim()) createItem(title);
+      close();
+    },
+    isOpen
+  );
+
+  useEffect(() => {
+    const cm = editorRef.current;
+    if (isOpen && cm) cm.dispatch({ selection: { anchor: cm.state.doc.length } });
+  }, [isOpen]);
 
   const createItem = (title: string) => {
     addItems([stateManager.getNewItem(title, ' ')]);
@@ -39,9 +67,9 @@ export function ItemForm({ addItems, editState, setEditState, hideButton }: Item
     }
   };
 
-  if (isEditing(editState)) {
+  if (isOpen) {
     return (
-      <div className={c('item-form')} ref={clickOutsideRef}>
+      <div className={c('item-form')} ref={formRef}>
         <div className={c('item-input-wrapper')}>
           <MarkdownEditor
             editorRef={editorRef}
@@ -57,7 +85,14 @@ export function ItemForm({ addItems, editState, setEditState, hideButton }: Item
             onSubmit={(cm) => {
               createItem(cm.state.doc.toString());
             }}
-            onEscape={clear}
+            onEscape={cancel}
+            value={draft}
+            onChange={(update) => {
+              if (!update.docChanged) return;
+              const text = update.state.doc.toString();
+              if (text.trim()) drafts.set(draftKey, text);
+              else drafts.clear(draftKey);
+            }}
           />
         </div>
       </div>
@@ -77,7 +112,8 @@ export function ItemForm({ addItems, editState, setEditState, hideButton }: Item
           }
         }}
       >
-        <span className={c('item-button-plus')}>+</span> {t('Add a card')}
+        <span className={c('item-button-plus')}>+</span>{' '}
+        {t(draft === undefined ? 'Add a card' : 'Continue draft')}
       </button>
     </div>
   );

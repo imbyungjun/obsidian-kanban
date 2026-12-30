@@ -1,10 +1,11 @@
 import update from 'immutability-helper';
 import { App, MarkdownView, TFile, moment } from 'obsidian';
 import Preact, { Dispatch, RefObject, useEffect } from 'preact/compat';
-import { StateUpdater, useMemo } from 'preact/hooks';
+import { StateUpdater, useMemo, useRef, useState } from 'preact/hooks';
 import { StateManager } from 'src/StateManager';
 import { Path } from 'src/dnd/types';
 import { getEntityFromPath } from 'src/dnd/util/data';
+import { Drafts } from 'src/drafts';
 import {
   InlineField,
   getTaskStatusDone,
@@ -25,6 +26,55 @@ export function c(className: string) {
   const cls = `${baseClassName}__${className}`;
   classCache.set(className, cls);
   return cls;
+}
+
+// Rendered outside the editor, but part of editing
+const editorPopups = [
+  `.${c('ignore-click-outside')}`,
+  '.mobile-toolbar',
+  '.suggestion-container',
+  '.menu',
+  '.modal-container',
+].join(',');
+
+/**
+ * Listens in the capture phase because drag handles stop `pointerdown` and suppress `mousedown`,
+ * which hides clicks on other cards from bubbling listeners.
+ */
+export function useClickOutside(
+  getContainer: () => Element | null | undefined,
+  onClickOutside: () => void,
+  enabled: boolean
+) {
+  const latest = useRef({ getContainer, onClickOutside });
+  latest.current = { getContainer, onClickOutside };
+
+  useEffect(() => {
+    const doc = enabled && latest.current.getContainer()?.ownerDocument;
+    if (!doc) return;
+
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Element;
+      if (latest.current.getContainer()?.contains(target) || target.closest?.(editorPopups)) return;
+      latest.current.onClickOutside();
+    };
+
+    doc.addEventListener('pointerdown', onPointerDown, true);
+    return () => doc.removeEventListener('pointerdown', onPointerDown, true);
+  }, [enabled]);
+}
+
+/** The draft saved under `key`, re-rendering when it appears or disappears. */
+export function useDraft(drafts: Drafts, key: string) {
+  const [, setHasDraft] = useState(false);
+
+  useEffect(() => {
+    const update = () => setHasDraft(drafts.get(key) !== undefined);
+    update();
+    return drafts.subscribe(update);
+  }, [drafts, key]);
+
+  return drafts.get(key);
 }
 
 export function generateInstanceId(len: number = 9): string {

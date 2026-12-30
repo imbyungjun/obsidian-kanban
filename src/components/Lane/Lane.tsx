@@ -169,6 +169,7 @@ function DraggableLaneRaw({
             {!search?.query && !isCollapsed && shouldPrepend && (
               <ItemForm
                 addItems={addItems}
+                laneTitle={lane.data.title}
                 hideButton={isCompactPrepend}
                 editState={editState}
                 setEditState={setEditState}
@@ -207,7 +208,12 @@ function DraggableLaneRaw({
             )}
 
             {!search?.query && !isCollapsed && !shouldPrepend && (
-              <ItemForm addItems={addItems} editState={editState} setEditState={setEditState} />
+              <ItemForm
+                addItems={addItems}
+                laneTitle={lane.data.title}
+                editState={editState}
+                setEditState={setEditState}
+              />
             )}
           </CollapsedDropArea>
         </div>

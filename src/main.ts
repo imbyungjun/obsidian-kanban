@@ -17,6 +17,7 @@ import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
 import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
 import { getParentWindow } from './dnd/util/getWindow';
+import { Drafts } from './drafts';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
@@ -48,6 +49,7 @@ function getEditorClass(app: any) {
 export default class KanbanPlugin extends Plugin {
   settingsTab: KanbanSettingsTab;
   settings: KanbanSettings = {};
+  drafts: Drafts;
 
   // leafid => view mode
   kanbanFileModes: Record<string, string> = {};
@@ -97,6 +99,12 @@ export default class KanbanPlugin extends Plugin {
 
   async onload() {
     await this.loadSettings();
+
+    const draftsKey = `${this.manifest.id}-drafts`;
+    this.drafts = new Drafts({
+      load: () => (this.app as any).loadLocalStorage(draftsKey),
+      save: (drafts) => (this.app as any).saveLocalStorage(draftsKey, drafts),
+    });
 
     this.MarkdownEditor = getEditorClass(this.app);
 
@@ -518,6 +526,8 @@ export default class KanbanPlugin extends Plugin {
 
     this.registerEvent(
       app.vault.on('rename', (file, oldPath) => {
+        this.drafts.rename(oldPath, file.path);
+
         const kanbanLeaves = app.workspace.getLeavesOfType(kanbanViewType);
 
         kanbanLeaves.forEach((leaf) => {
@@ -525,6 +535,8 @@ export default class KanbanPlugin extends Plugin {
         });
       })
     );
+
+    this.registerEvent(app.vault.on('delete', (file) => this.drafts.remove(file.path)));
 
     const notifyFileChange = debounce(
       (file: TFile) => {

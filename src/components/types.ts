@@ -168,8 +168,11 @@ export interface EditCoordinates {
 }
 
 export enum EditingState {
+  /** Close the editor, keeping any typed text as a draft */
   cancel,
   complete,
+  /** Close the editor and drop the typed text */
+  discard,
 }
 
 export type EditState = EditCoordinates | EditingState;

@@ -5,6 +5,8 @@ const lang: Partial<Lang> = {
   // main.ts
   'Open as kanban board': '칸반 보드로 열기',
   'Create new board': '새 보드 만들기',
+  'Continue draft': '이어서 쓰기',
+  'Unsaved draft': '저장하지 않은 내용이 있습니다. 카드를 편집하면 이어서 쓸 수 있습니다.',
   'Archive completed cards in active board': '활성 보드에서 완료된 카드 보관',
   'Error: current file is not a Kanban board': '에러: 현재 파일은 칸반 보드가 아닙니다.',
   'Convert empty note to Kanban': '빈 노트를 칸반 보드로 변환',
