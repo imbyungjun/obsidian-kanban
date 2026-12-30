@@ -78,6 +78,8 @@ export function useDatePickers(item: Item, explicitPath?: Path) {
   }, [boardModifiers, path, item, stateManager]);
 }
 
+const autosaveDelay = 1000;
+
 export interface ItemContentProps {
   item: Item;
   setEditState: Dispatch<StateUpdater<EditState>>;
@@ -198,53 +200,90 @@ export const ItemContent = memo(function ItemContent({
   const editorWrapperRef = useRef<HTMLDivElement>();
   const path = useNestedEntityPath();
 
-  // The card's text when editing began. Paths and ids are positional, so if the file changes under
-  // the editor they can end up pointing at a different card.
-  const originalRef = useRef<string | null>(null);
+  const search = useContext(SearchContext);
+
+  // The card's text as last saved by this editor. Paths and ids are positional, so if the file
+  // changes under the editor they can end up pointing at a different card.
+  const savedRef = useRef<string | null>(null);
+  // The card's text when editing began, restored when the edit is discarded.
+  const initialRef = useRef<string | null>(null);
+  const saveTimerRef = useRef<number>(0);
+
   const isEditorOpen = !isStatic && isEditing(editState);
-  if (isEditorOpen) originalRef.current ??= item.data.titleRaw;
+  if (isEditorOpen && savedRef.current === null) {
+    savedRef.current = item.data.titleRaw;
+    initialRef.current = item.data.titleRaw;
+  }
 
   const { drafts } = view.plugin;
-  const original = isEditorOpen ? originalRef.current : item.data.titleRaw;
-  const draftKey = Drafts.key(stateManager.file.path, 'edit', original);
-  const draft = useDraft(drafts, draftKey);
+  const getDraftKey = (title: string) => Drafts.key(stateManager.file.path, 'edit', title);
+  const draft = useDraft(drafts, getDraftKey(isEditorOpen ? savedRef.current : item.data.titleRaw));
 
-  const commit = () => {
-    const title = titleRef.current;
-    const key = Drafts.key(stateManager.file.path, 'edit', originalRef.current);
-    titleRef.current = null;
+  const save = (title: string | null) => {
     if (title === null) return;
+    const key = getDraftKey(savedRef.current);
 
-    // Never write over a different card. The text stays available as a draft instead.
-    const target = getEntityFromPath(stateManager.state, path) as Item;
-    if (target.data.titleRaw !== originalRef.current) return;
+    if (title !== savedRef.current) {
+      // Never write over a different card. The text stays available as a draft instead.
+      const target = getEntityFromPath(stateManager.state, path) as Item;
+      if (target.data.titleRaw !== savedRef.current) return;
 
-    boardModifiers.updateItem(path, stateManager.updateItemContent(target, title));
+      const updated = stateManager.updateItemContent(target, title);
+      savedRef.current = updated.data.titleRaw;
+      boardModifiers.updateItem(path, updated);
+    }
+
     drafts.clear(key);
   };
+
+  const discard = () => {
+    drafts.clear(getDraftKey(savedRef.current));
+    save(initialRef.current);
+  };
+
+  // An emptied card is more likely a slip than a request to blank it
+  const saveOrRestore = () => (titleRef.current === '' ? discard() : save(titleRef.current));
+
+  const autosave = (cm: EditorView) => {
+    // Saving updates the search results, which can remove the card being edited
+    if (search?.query || !titleRef.current) return;
+    if (cm.composing) scheduleAutosave(cm);
+    else save(titleRef.current);
+  };
+  // The editor keeps the callbacks from its first render
+  const autosaveRef = useRef(autosave);
+  autosaveRef.current = autosave;
+
+  const scheduleAutosave = (cm: EditorView) => {
+    activeWindow.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = activeWindow.setTimeout(() => autosaveRef.current(cm), autosaveDelay);
+  };
+
+  useEffect(() => () => activeWindow.clearTimeout(saveTimerRef.current), []);
 
   useEffect(() => {
     if (isStatic) return;
     if (isEditing(editState)) {
-      // The editor starts with the draft, so committing without further typing must save it
+      // The editor starts with the draft, so saving without further typing must include it
       if (titleRef.current === null && draft !== undefined) titleRef.current = draft.trim();
       return;
     }
 
-    if (originalRef.current === null) return;
-    if (editState === EditingState.complete) commit();
-    if (editState === EditingState.discard) {
-      drafts.clear(Drafts.key(stateManager.file.path, 'edit', originalRef.current));
-    }
+    activeWindow.clearTimeout(saveTimerRef.current);
+    if (savedRef.current === null) return;
+    if (editState === EditingState.complete) saveOrRestore();
+    if (editState === EditingState.discard) discard();
     titleRef.current = null;
-    originalRef.current = null;
+    savedRef.current = null;
+    initialRef.current = null;
   }, [editState, stateManager, item]);
 
   useClickOutside(
     () => editorWrapperRef.current?.closest(`.${c('item-content-wrapper')}`),
     () => {
-      // Emptying a card and clicking away is more likely a slip than a request to blank it
-      if (titleRef.current) commit();
+      // Save right away: the click may start a drag, which moves cards
+      saveOrRestore();
+      titleRef.current = null;
       setEditState(EditingState.cancel);
     },
     isEditorOpen
@@ -277,7 +316,7 @@ export const ItemContent = memo(function ItemContent({
   const onSubmit = useCallback(() => setEditState(EditingState.complete), []);
 
   const onEscape = useCallback(() => {
-    setEditState(EditingState.discard);
+    setEditState(EditingState.complete);
     return true;
   }, [item]);
 
@@ -311,12 +350,13 @@ export const ItemContent = memo(function ItemContent({
           onSubmit={onSubmit}
           value={draft ?? item.data.titleRaw}
           onChange={(update) => {
-            if (update.docChanged) {
-              const text = update.state.doc.toString();
-              titleRef.current = text.trim();
-              if (text === original) drafts.clear(draftKey);
-              else drafts.set(draftKey, text);
-            }
+            if (!update.docChanged) return;
+            const text = update.state.doc.toString();
+            titleRef.current = text.trim();
+            const key = getDraftKey(savedRef.current);
+            if (titleRef.current === savedRef.current) drafts.clear(key);
+            else drafts.set(key, text);
+            scheduleAutosave(update.view);
           }}
         />
       </div>

@@ -171,7 +171,7 @@ export enum EditingState {
   /** Close the editor, keeping any typed text as a draft */
   cancel,
   complete,
-  /** Close the editor and drop the typed text */
+  /** Close the editor and restore the text from before the edit */
   discard,
 }
 

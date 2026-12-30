@@ -5,6 +5,7 @@ import { t } from 'src/lang/helpers';
 
 import { MarkdownEditor, allowNewLine } from '../Editor/MarkdownEditor';
 import { getDropAction } from '../Editor/helpers';
+import { Icon } from '../Icon/Icon';
 import { KanbanContext } from '../context';
 import { c, useClickOutside, useDraft } from '../helpers';
 import { EditState, EditingState, Item, isEditing } from '../types';
@@ -34,19 +35,20 @@ export function ItemForm({
   const formRef = useRef<HTMLDivElement>();
 
   const close = () => setEditState(EditingState.cancel);
-  const cancel = () => {
+  const discard = () => {
     drafts.clear(draftKey);
     close();
   };
-  useClickOutside(
-    () => formRef.current,
-    () => {
-      const title = editorRef.current?.state.doc.toString();
-      if (title?.trim()) createItem(title);
-      close();
-    },
-    isOpen
-  );
+  const finish = () => {
+    const title = editorRef.current?.state.doc.toString();
+    if (title?.trim()) createItem(title);
+    close();
+  };
+  // The editor keeps the callbacks from its first render
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+
+  useClickOutside(() => formRef.current, finish, isOpen);
 
   useEffect(() => {
     const cm = editorRef.current;
@@ -85,7 +87,7 @@ export function ItemForm({
             onSubmit={(cm) => {
               createItem(cm.state.doc.toString());
             }}
-            onEscape={cancel}
+            onEscape={() => finishRef.current()}
             value={draft}
             onChange={(update) => {
               if (!update.docChanged) return;
@@ -94,6 +96,16 @@ export function ItemForm({
               else drafts.clear(draftKey);
             }}
           />
+          <div className={c('item-postfix-button-wrapper')}>
+            <a
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={discard}
+              className={`${c('item-postfix-button')} is-enabled clickable-icon`}
+              aria-label={t('Cancel')}
+            >
+              <Icon name="lucide-x" />
+            </a>
+          </div>
         </div>
       </div>
     );

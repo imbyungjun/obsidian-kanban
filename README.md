@@ -2,7 +2,7 @@
 
 A personal fork of [obsidian-kanban](https://github.com/community-archive/obsidian-kanban), which is looking for new maintainers. Boards stay compatible with the original.
 
-- **Typed text is not lost.** Clicking away saves the card. If the editor closes any other way (dragging, switching notes, the file changing on disk), the text is kept as a draft and the card shows "Continue draft". Esc and the X button discard it.
+- **Typed text is not lost.** Edits are saved to the board after a one-second pause, and Enter, Esc, or clicking away saves and closes. Anything not saved yet (switching notes mid-word, the file changing on disk) is kept as a draft and shown as "Continue draft". Only the X button discards.
 - **Saving never overwrites a different card** when the file changed while editing.
 - **Open default board** command opens one fixed board, creating it if missing. Set its path in the plugin settings.
 
