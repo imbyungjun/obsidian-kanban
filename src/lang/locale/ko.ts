@@ -100,6 +100,9 @@ const lang: Partial<Lang> = {
   'This format will be used when displaying dates in Kanban cards.':
     '이 형식은 카반 보드에서 날짜를 표시할때 사용됩니다.',
   'Show relative date': '날짜를 상대적으로 표시',
+  'Remove first list indent': '목록 첫 단계 들여쓰기 없애기',
+  'When toggled, first-level bullets and checkboxes line up with the text of the card':
+    '활성화하면 카드 안 첫 단계 글머리와 체크박스를 일반 글자와 같은 선에 맞춥니다.',
   'Hide card counts in list titles': '목록 제목에 카드 수 표시 숨기기',
   'When toggled, card counts are hidden from the list title':
     '활성화하면 목록 제목에 총 카드 수가 표시되지 않습니다.',

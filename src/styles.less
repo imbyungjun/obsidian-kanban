@@ -683,6 +683,31 @@ button.kanban-plugin__new-item-button {
   color: var(--text-muted);
 }
 
+// Obsidian indents list items and some themes also indent the lists. Start first-level items at the
+// card's text and indent once per level below. The class is repeated to outrank theme rules, which
+// also use !important.
+.kanban-plugin__no-first-indent
+  .kanban-plugin__item-title.kanban-plugin__item-title.kanban-plugin__item-title
+  .kanban-plugin__markdown-preview-view {
+  ul,
+  ol {
+    padding-inline-start: 0 !important;
+  }
+
+  ul > li {
+    margin-inline-start: 1.2em;
+  }
+
+  ol > li {
+    margin-inline-start: 1.6em;
+  }
+
+  li.task-list-item {
+    // Matches the negative margin that pulls the checkbox out of the text
+    margin-inline-start: calc(var(--checkbox-size) * 1.5);
+  }
+}
+
 .kanban-plugin__item-draft {
   color: var(--text-accent);
   font-size: var(--font-ui-smaller);

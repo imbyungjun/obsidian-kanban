@@ -125,6 +125,9 @@ const en = {
   'Card footer': 'Card footer',
   'Merge with linked page metadata': 'Merge with linked page metadata',
 
+  'Remove first list indent': 'Remove first list indent',
+  'When toggled, first-level bullets and checkboxes line up with the text of the card':
+    'When toggled, first-level bullets and checkboxes line up with the text of the card',
   'Hide card counts in list titles': 'Hide card counts in list titles',
   'When toggled, card counts are hidden from the list title':
     'When toggled, card counts are hidden from the list title',

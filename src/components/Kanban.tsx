@@ -61,6 +61,7 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
   );
 
   const filePath = stateManager.file.path;
+  const removeFirstIndent = stateManager.useSetting('remove-first-list-indent');
   const maxArchiveLength = stateManager.useSetting('max-archive-size');
   const dateColors = stateManager.useSetting('date-colors');
   const tagColors = stateManager.useSetting('tag-colors');
@@ -220,6 +221,7 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
               baseClassName,
               {
                 'something-is-dragging': isAnythingDragging,
+                [c('no-first-indent')]: removeFirstIndent,
               },
               ...getCSSClass(boardData.data.frontmatter),
             ])}

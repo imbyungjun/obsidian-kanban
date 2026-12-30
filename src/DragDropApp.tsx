@@ -289,6 +289,8 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
               ];
             }, [entity]);
 
+            const removeFirstIndent = context?.stateManager.getSetting('remove-first-list-indent');
+
             if (data?.type === DataTypes.Lane) {
               const boardView =
                 context?.view.viewSettings[frontmatterKey] ||
@@ -306,6 +308,7 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
                       {
                         [c('horizontal')]: boardView !== 'list',
                         [c('vertical')]: boardView === 'list',
+                        [c('no-first-indent')]: removeFirstIndent,
                       },
                     ])}
                     style={styles}
@@ -325,7 +328,13 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
             if (data?.type === DataTypes.Item) {
               return (
                 <KanbanContext.Provider value={context}>
-                  <div className={c('drag-container')} style={styles}>
+                  <div
+                    className={classcat([
+                      c('drag-container'),
+                      { [c('no-first-indent')]: removeFirstIndent },
+                    ])}
+                    style={styles}
+                  >
                     <DraggableItem item={data as Item} itemIndex={0} isStatic={true} />
                   </div>
                 </KanbanContext.Provider>

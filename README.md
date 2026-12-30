@@ -4,6 +4,8 @@ A personal fork of [obsidian-kanban](https://github.com/community-archive/obsidi
 
 - **Typed text is not lost.** Edits are saved to the board after a one-second pause, and Enter, Esc, or clicking away saves and closes. Anything not saved yet (switching notes mid-word, the file changing on disk) is kept as a draft and shown as "Continue draft". Only the X button discards.
 - **Saving never overwrites a different card** when the file changed while editing.
+- **List titles and new lists** save the same way.
+- **Remove first list indent** setting lines up first-level bullets and checkboxes with the card's text. Off by default.
 - **Open default board** command opens one fixed board, creating it if missing. Set its path in the plugin settings.
 
 The plugin id is `obsidian-kanban-local`. Disable the original first: both register the same view and cannot run together.
